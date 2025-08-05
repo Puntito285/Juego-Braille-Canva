@@ -1,0 +1,2730 @@
+index.html
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego Educativo de Braille</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        :root {
+            --color-primary: #D91A72; /* Fucsia más oscuro */
+            --color-secondary: #2D4DD1; /* Azul más oscuro */
+            --color-accent: #E6B800; /* Amarillo más oscuro */
+            --color-success: #059669; /* Verde más oscuro */
+            --color-light: #F8F9FA;
+            --color-dark: #1F2937;
+            --color-gray: #6C757D;
+            --shadow-sm: 0 3px 6px rgba(0, 0, 0, 0.15);
+            --shadow-md: 0 6px 12px rgba(0, 0, 0, 0.18);
+            --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.25);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 15px;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+            margin: 0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .game-container {
+            width: 100vw;
+            max-width: 100vw;
+            height: 100vh;
+            display: grid;
+            grid-template-columns: calc(100vw - 350px) 350px;
+            gap: 0;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 0;
+            box-shadow: none;
+            padding: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .image-section {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            height: 100vh;
+            max-height: 100vh;
+        }
+
+        .background-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .drop-zone {
+            position: absolute;
+            border: 3px dashed rgba(67, 97, 238, 0.5);
+            background-color: rgba(255, 255, 255, 0.6);
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: move;
+            min-width: 100px;
+            min-height: 20px;
+            padding: 15px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .drop-zone.highlight {
+            background-color: rgba(67, 97, 238, 0.2);
+            border: 3px solid var(--color-secondary);
+            transform: scale(1.02);
+            box-shadow: var(--shadow-md);
+        }
+
+        .drop-zone.correct {
+            opacity: 0;
+            pointer-events: none;
+            border: none;
+            background-color: transparent;
+        }
+
+        .placed-card {
+            position: absolute;
+            background: white;
+            border: 2px solid var(--color-secondary);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            box-shadow: var(--shadow-lg);
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .placed-card .braille-word {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .placed-card .braille-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .placed-card .braille-letter {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            width: 28px;
+            height: 42px;
+            background-color: #f8f9fa;
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            border: 1px solid #e9ecef;
+        }
+
+        .placed-card .braille-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            border: 2px solid var(--color-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .placed-card .braille-dot.filled {
+            background-color: var(--color-secondary);
+            transform: scale(1.1);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--color-secondary);
+            border-radius: 50%;
+            z-index: 20;
+        }
+
+        .resize-handle.nw {
+            top: -5px;
+            left: -5px;
+            cursor: nwse-resize;
+        }
+
+        .resize-handle.ne {
+            top: -5px;
+            right: -5px;
+            cursor: nesw-resize;
+        }
+
+        .resize-handle.sw {
+            bottom: -5px;
+            left: -5px;
+            cursor: nesw-resize;
+        }
+
+        .resize-handle.se {
+            bottom: -5px;
+            right: -5px;
+            cursor: nwse-resize;
+        }
+
+        .resize-handle.n {
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: ns-resize;
+        }
+
+        .resize-handle.e {
+            top: 50%;
+            right: -5px;
+            transform: translateY(-50%);
+            cursor: ew-resize;
+        }
+
+        .resize-handle.s {
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: ns-resize;
+        }
+
+        .resize-handle.w {
+            top: 50%;
+            left: -5px;
+            transform: translateY(-50%);
+            cursor: ew-resize;
+        }
+
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 0;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+            border-left: 2px solid #e9ecef;
+            height: 100vh;
+            width: 350px;
+        }
+
+        .header {
+            padding: 8px;
+            background: linear-gradient(135deg, var(--color-primary) 0%, #E6327F 100%);
+            color: white;
+            text-align: center;
+            border-radius: 15px 15px 0 0;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 30%, rgba(255, 255, 255, 0.1) 70%);
+            pointer-events: none;
+        }
+
+        .title-input {
+            width: 100%;
+            padding: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            border: none;
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .title-input:focus {
+            outline: none;
+            background-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 6px;
+            background-color: #f8f5ff;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+            min-width: 90px;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 
+                0 6px 12px rgba(0, 0, 0, 0.25),
+                inset 0 2px 0 rgba(255, 255, 255, 0.4),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.2),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            border-top: 2px solid rgba(255, 255, 255, 0.3);
+            border-bottom: 3px solid rgba(0, 0, 0, 0.2);
+            transform: translateY(0);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, transparent 50%, rgba(0, 0, 0, 0.05) 100%);
+            pointer-events: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #FF7EB3 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #E6327F 0%, #F04A8C 100%);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 12px 24px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.5),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--color-secondary) 0%, #738AFF 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #3B5EE0 0%, #5A7AFF 100%);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 12px 24px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.5),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--color-accent) 0%, #F2C500 100%);
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background: linear-gradient(135deg, #F2C500 0%, #FFD700 100%);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 12px 24px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.5),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--color-success) 0%, #10B981 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #10B981 0%, #34D399 100%);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 12px 24px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.5),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #EF4444 0%, #F87171 100%);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 12px 24px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.5),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 
+                0 4px 8px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 12px;
+            min-width: 80px;
+        }
+
+        .cards-container {
+            flex-grow: 1;
+            padding: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-content: flex-start;
+            overflow-y: auto;
+            min-height: 150px;
+            max-height: 200px;
+            background-color: #f8f9fa;
+            border-radius: var(--radius-md);
+            margin: 0 6px 6px 6px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            cursor: grab;
+            position: relative;
+            min-width: 100px;
+            max-width: 300px;
+            min-height: 20px;
+            user-select: none;
+            z-index: 10;
+            transition: all 0.3s ease;
+            border: 2px solid #e9ecef;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-3px);
+            border-color: var(--color-secondary);
+        }
+
+        .card.dragging {
+            opacity: 0.7;
+            cursor: grabbing;
+            box-shadow: var(--shadow-lg);
+            transform: scale(1.05);
+        }
+
+        .card .braille-word {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .card .braille-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .card .braille-letter {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            width: 24px;
+            height: 36px;
+            background-color: #f8f9fa;
+            padding: 3px;
+            border-radius: var(--radius-sm);
+        }
+
+        .card .braille-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            border: 1.5px solid var(--color-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .card .braille-dot.filled {
+            background-color: var(--color-secondary);
+            transform: scale(1.1);
+        }
+
+        .card .delete-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 22px;
+            height: 22px;
+            background-color: #FF5A5F;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+            z-index: 20;
+        }
+
+        .card:hover .delete-btn {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--color-secondary) 0%, #738AFF 100%);
+            color: white;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            font-weight: 600;
+            z-index: 1001;
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .message.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(5px);
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, var(--color-success) 0%, #39E4B6 100%);
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, #FF5A5F 0%, #FF8087 100%);
+        }
+
+        /* Estilos para el creador de palabras */
+        .word-creator {
+            padding: 8px 6px;
+            background: linear-gradient(135deg, #f0f4ff 0%, #f8f5ff 100%);
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-radius: var(--radius-md);
+            margin: 0 6px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .word-creator h3 {
+            color: var(--color-secondary);
+            margin-bottom: 8px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+            position: relative;
+            font-size: 14px;
+        }
+
+        .word-creator h3::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+            border-radius: 3px;
+        }
+
+        .letter-creator-container {
+            display: flex;
+            width: 100%;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .letter-creator {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            background-color: white;
+            padding: 10px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .braille-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            width: 70px;
+            height: 105px;
+            margin: 8px auto;
+            position: relative;
+            background-color: #f8f9fa;
+            padding: 8px;
+            border-radius: var(--radius-md);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .braille-grid-dot {
+            width: 25px;
+            height: 25px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 50%;
+            border: 2px solid var(--color-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--color-secondary);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .braille-grid-dot:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .braille-grid-dot.active {
+            background: linear-gradient(135deg, var(--color-secondary) 0%, #738AFF 100%);
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .letter-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .current-word {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            min-height: 60px;
+            padding: 8px;
+            border: 2px dashed #cbd5e0;
+            border-radius: var(--radius-md);
+            width: 100%;
+            background-color: white;
+            margin: 8px 0;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .current-letter {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: var(--radius-md);
+            padding: 10px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            cursor: pointer;
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .current-letter:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--color-secondary);
+        }
+
+        .current-letter-braille {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            width: 28px;
+            height: 42px;
+            margin-bottom: 5px;
+            background-color: #f8f9fa;
+            padding: 3px;
+            border-radius: var(--radius-sm);
+        }
+
+        .current-letter-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            border: 1.5px solid var(--color-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .current-letter-dot.filled {
+            background-color: var(--color-secondary);
+            transform: scale(1.1);
+        }
+
+        .current-letter .delete-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background-color: #FF5A5F;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 1;
+            box-shadow: var(--shadow-sm);
+            z-index: 20;
+        }
+
+        .letter-display {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--color-dark);
+            margin-top: 5px;
+            background-color: #f8f9fa;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Panel de maestras */
+        .teacher-panel {
+            background-color: #f8f5ff;
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            margin: 15px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .teacher-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .teacher-panel-header h3 {
+            color: var(--color-primary);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .teacher-panel-content {
+            display: none;
+            background-color: white;
+            padding: 15px;
+            border-radius: var(--radius-md);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .teacher-panel-content.show {
+            display: block;
+        }
+
+        .theme-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: var(--radius-md);
+            margin-bottom: 10px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .theme-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--color-secondary);
+        }
+
+        .theme-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Información del estudiante */
+        .student-info {
+            padding: 8px;
+            background-color: #f8f5ff;
+            border-top: 1px solid #e2e8f0;
+            margin: 6px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .student-info h3 {
+            color: var(--color-secondary);
+            margin-bottom: 15px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+            position: relative;
+        }
+
+        .student-info h3::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--color-secondary), var(--color-accent));
+            border-radius: 3px;
+        }
+
+        .student-info input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: var(--radius-md);
+            background-color: white;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .student-info input:focus {
+            outline: none;
+            border-color: var(--color-secondary);
+            box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.2);
+        }
+
+        /* Instrucciones del juego */
+        .game-instructions {
+            background: linear-gradient(135deg, #e6f7ff 0%, #f0f9ff 100%);
+            border: 1px solid #bee3f8;
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin: 15px;
+            font-size: 14px;
+            color: #2c5282;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .game-instructions h4 {
+            color: var(--color-secondary);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .game-instructions p {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .game-instructions strong {
+            color: var(--color-primary);
+        }
+
+        /* Modo de juego vs modo de edición */
+        .edit-mode .student-section {
+            display: none;
+        }
+
+        .play-mode .teacher-section {
+            display: none;
+        }
+
+        .mode-toggle {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 100;
+        }
+
+        /* Modal de contraseña */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background-color: white;
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.show .modal {
+            transform: translateY(0);
+        }
+
+        .modal h3 {
+            color: var(--color-secondary);
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #cbd5e0;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+        }
+
+        .modal input:focus {
+            outline: none;
+            border-color: var(--color-secondary);
+            box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.2);
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        /* Modal de temas */
+        .themes-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .themes-modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .themes-modal {
+            background-color: white;
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .themes-modal-overlay.show .themes-modal {
+            transform: translateY(0);
+        }
+
+        .themes-modal h3 {
+            color: var(--color-secondary);
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .themes-list {
+            max-height: 50vh;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .theme-select-item {
+            padding: 12px;
+            border-radius: var(--radius-md);
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #e9ecef;
+        }
+
+        .theme-select-item:hover {
+            background-color: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .theme-select-item.selected {
+            background-color: rgba(67, 97, 238, 0.1);
+            border-color: var(--color-secondary);
+        }
+
+        /* Footer */
+        .footer {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #2D4DD1;
+            font-size: 14px;
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 249, 250, 0.9) 100%);
+            padding: 10px 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            border: 2px solid #D91A72;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+        }
+
+        /* Guide words section */
+        .guide-words {
+            background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%);
+            border-radius: 8px;
+            padding: 8px;
+            margin: 6px;
+            border: 2px solid #f8bbd9;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .guide-words h3 {
+            color: var(--color-primary);
+            margin-bottom: 10px;
+            font-weight: 800;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .guide-words-input {
+            width: 100%;
+            min-height: 50px;
+            padding: 8px;
+            border: 2px solid #f8bbd9;
+            border-radius: 6px;
+            font-size: 12px;
+            resize: vertical;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .guide-words-input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(255, 62, 143, 0.2);
+        }
+
+        .guide-words-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 40px;
+            padding: 8px;
+            background: white;
+            border: 2px solid #f8bbd9;
+            border-radius: 6px;
+            align-items: flex-start;
+            align-content: flex-start;
+            pointer-events: none; /* Prevent dragging */
+        }
+
+        .guide-word-tag {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #FF7EB3 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            pointer-events: none; /* Prevent dragging */
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+                max-width: 100vw;
+                height: 100vh;
+            }
+
+            .control-section {
+                width: 100%;
+                height: auto;
+                max-height: 50vh;
+                border-left: none;
+                border-top: 2px solid #e9ecef;
+            }
+
+            .image-section {
+                height: 50vh;
+                max-height: 50vh;
+            }
+            
+            .letter-creator-container {
+                flex-direction: column;
+            }
+            
+            .letter-creator, .spanish-word-container {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .braille-grid {
+                width: 80px;
+                height: 120px;
+                gap: 10px;
+            }
+            
+            .braille-grid-dot {
+                width: 30px;
+                height: 30px;
+                font-size: 12px;
+            }
+            
+            .btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            
+            .title-input {
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .control-buttons {
+                gap: 5px;
+            }
+            
+            .btn {
+                min-width: 80px;
+                padding: 8px;
+                font-size: 11px;
+            }
+            
+            .braille-grid {
+                width: 70px;
+                height: 105px;
+                gap: 8px;
+            }
+            
+            .braille-grid-dot {
+                width: 25px;
+                height: 25px;
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="message" id="message">Mensaje</div>
+    
+    <div class="game-container" id="gameContainer">
+        <!-- Sección de la imagen -->
+        <div class="image-section" id="imageSection">
+            <!-- La imagen de fondo se cargará dinámicamente -->
+            <img class="background-image" id="backgroundImage" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTU3MCIgaGVpZ2h0PSIxMDgwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogICAgPHJlY3Qgd2lkdGg9IjE1NzAiIGhlaWdodD0iMTA4MCIgZmlsbD0iI2UzZjJmZCIvPgogICAgPGNpcmNsZSBjeD0iNzg1IiBjeT0iNTQwIiByPSIxMDAiIGZpbGw9IiNGRjNFOEYiIG9wYWNpdHk9IjAuMSIvPgogICAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iMzAwIiByPSI4MCIgZmlsbD0iIzQzNjFFRSIgb3BhY2l0eT0iMC4xIi8+CiAgICA8Y2lyY2xlIGN4PSIxMjAwIiBjeT0iNzAwIiByPSI5MCIgZmlsbD0iI0ZGRDc2NiIgb3BhY2l0eT0iMC4xIi8+CiAgICA8Y2lyY2xlIGN4PSI2MDAiIGN5PSI4MDAiIHI9IjcwIiBmaWxsPSIjMDZENkEwIiBvcGFjaXR5PSIwLjEiLz4KICAgIDx0ZXh0IHg9Ijc4NSIgeT0iNTAwIiBmb250LWZhbWlseT0iTnVuaXRvLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM2IiBmb250LXdlaWdodD0iODAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkYzRThGIj5KdWVnbyBkZSBCcmFpbGxlPC90ZXh0PgogICAgPHRleHQgeD0iNzg1IiB5PSI1NDAiIGZvbnQtZmFtaWx5PSJOdW5pdG8sIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0MzYxRUUiPkNyZWFkbyBwb3IgUHVudGl0b3MgZGUgU2FiaWR1csOtYSDigKIgRGVzYXJyb2xsYWRvIGNvbiBDYW52YTwvdGV4dD4KICAgIDx0ZXh0IHg9Ijc4NSIgeT0iNTgwIiBmb250LWZhbWlseT0iTnVuaXRvLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNkM3NTdEIj5TdWJlIHVuYSBpbWFnZW4gZGUgZm9uZG8gcGFyYSBjb21lbnphcjwvdGV4dD4KPC9zdmc+" alt="Fondo">
+            <!-- Las zonas de soltar se añadirán dinámicamente -->
+        </div>
+
+        <!-- Sección de control -->
+        <div class="control-section">
+            <div class="header">
+                <input type="text" class="title-input" id="gameTitle" placeholder="Título del Juego" value="Juego de Braille">
+            </div>
+            
+            <!-- Sección visible para maestras -->
+            <div class="teacher-section">
+                <div class="control-buttons">
+                    <button class="btn btn-primary" id="addZoneBtn">Añadir Zona</button>
+                    <button class="btn btn-primary" id="uploadImageBtn">Subir Imagen</button>
+                    <button class="btn btn-accent" id="saveThemeBtn">Guardar Tema</button>
+                    <button class="btn btn-secondary" id="loadThemeBtn">Cargar Tema</button>
+                    <button class="btn btn-success" id="playModeBtn">Modo Juego</button>
+                </div>
+                
+                <!-- Palabras guía -->
+                <div class="guide-words">
+                    <h3>Palabras Guía para el Alumno</h3>
+                    <textarea class="guide-words-input" id="guideWordsInput" placeholder="Escribe las palabras que el alumno debe formar, separadas por comas. Ejemplo: casa, árbol, gato, perro"></textarea>
+                </div>
+                
+                <!-- Instrucciones del juego -->
+                <div class="game-instructions" id="gameInstructions">
+                    <h4>Modo Edición</h4>
+                    <p><strong>1.</strong> Sube una imagen de fondo para el juego</p>
+                    <p><strong>2.</strong> Añade zonas donde los alumnos deberán colocar las palabras</p>
+                    <p><strong>3.</strong> Crea tarjetas con palabras en braille usando el cajetín</p>
+                    <p><strong>4.</strong> Guarda el tema para usarlo más tarde</p>
+                </div>
+                
+                <!-- Panel de maestras -->
+                <div class="teacher-panel">
+                    <div class="teacher-panel-header">
+                        <h3>Panel de Maestras</h3>
+                        <button class="btn btn-secondary" id="toggleTeacherPanelBtn">Mostrar</button>
+                    </div>
+                    <div class="teacher-panel-content" id="teacherPanelContent">
+                        <div style="margin-bottom: 15px; display: flex; gap: 8px;">
+                            <button class="btn btn-primary" id="addThemeBtn" style="flex: 1;">Lista de Temas</button>
+                            <button class="btn btn-accent" id="viewProgressBtn" style="flex: 1;">Ver Progreso</button>
+                        </div>
+                        <div id="themesList">
+                            <!-- Los temas se añadirán dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sección visible para estudiantes -->
+            <div class="student-section">
+                <div class="student-info">
+                    <h3>Información del Estudiante</h3>
+                    <input type="text" id="studentName" placeholder="Nombre y apellido">
+                    <input type="text" id="studentDay" placeholder="Día de la clase">
+                    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                        <input type="date" id="studentDate" style="flex: 2;">
+                        <input type="time" id="studentTime" style="flex: 1;">
+                    </div>
+                    <button class="btn btn-success" id="saveProgressBtn" style="width: 100%;">Guardar Progreso</button>
+                </div>
+                
+                <!-- Palabras a formar -->
+                <div class="guide-words">
+                    <h3>Palabras a Formar</h3>
+                    <div class="guide-words-display" id="guideWordsDisplay">
+                        <!-- Las palabras guía se mostrarán aquí -->
+                    </div>
+                </div>
+                
+                <div class="game-instructions" id="studentInstructions">
+                    <h4>¿Cómo Jugar?</h4>
+                    <p><strong>1.</strong> Usa el cajetín de puntos para formar letras en braille</p>
+                    <p><strong>2.</strong> Añade letras para formar palabras</p>
+                    <p><strong>3.</strong> Crea tarjetas con tus palabras</p>
+                    <p><strong>4.</strong> Arrastra las tarjetas a las zonas correctas</p>
+                </div>
+                
+                <div class="control-buttons">
+                    <button class="btn btn-secondary" id="editModeBtn">Modo Edición</button>
+                </div>
+            </div>
+            
+            <!-- Creador de palabras (visible en ambos modos) -->
+            <div class="word-creator">
+                <h3>Crear Palabra en Braille</h3>
+                
+                <div class="letter-creator-container">
+                    <div class="letter-creator">
+                        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                            <div class="braille-grid" id="brailleGrid">
+                                <div class="braille-grid-dot" data-position="1">1</div>
+                                <div class="braille-grid-dot" data-position="4">4</div>
+                                <div class="braille-grid-dot" data-position="2">2</div>
+                                <div class="braille-grid-dot" data-position="5">5</div>
+                                <div class="braille-grid-dot" data-position="3">3</div>
+                                <div class="braille-grid-dot" data-position="6">6</div>
+                            </div>
+                            
+                            <div id="currentLetterDisplay" class="letter-display">
+                                <!-- Aquí se mostrará la letra actual -->
+                            </div>
+                        </div>
+                        
+                        <div class="letter-controls">
+                            <button class="btn btn-sm btn-primary" id="addLetterBtn">Añadir</button>
+                            <button class="btn btn-sm btn-secondary" id="clearGridBtn">Limpiar</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Área para mostrar la palabra actual -->
+                <div class="current-word" id="currentWord">
+                    <!-- Las letras se añadirán dinámicamente -->
+                </div>
+                
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button class="btn btn-danger" id="clearWordBtn">Borrar Palabra</button>
+                    <button class="btn btn-success" id="createWordBtn">Crear Tarjeta</button>
+                </div>
+            </div>
+            
+            <div class="cards-container" id="cardsContainer">
+                <!-- Las tarjetas se añadirán dinámicamente -->
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            Creado por Puntitos de Sabiduría
+        </div>
+    </div>
+
+    <!-- Input oculto para cargar imágenes -->
+    <input type="file" id="imageUpload" accept="image/*" style="display: none;">
+    
+    <!-- Modal de contraseña -->
+    <div class="modal-overlay" id="passwordModal">
+        <div class="modal">
+            <h3>Acceso a Modo Edición</h3>
+            <input type="password" id="passwordInput" placeholder="Ingresa la contraseña">
+            <div class="modal-buttons">
+                <button class="btn btn-danger" id="cancelPasswordBtn">Cancelar</button>
+                <button class="btn btn-success" id="submitPasswordBtn">Acceder</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de temas -->
+    <div class="themes-modal-overlay" id="themesModal">
+        <div class="themes-modal">
+            <h3>Cargar Tema</h3>
+            <div class="themes-list" id="themesSelectList">
+                <!-- Los temas se añadirán dinámicamente -->
+            </div>
+            <div style="margin: 15px 0;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #2D4DD1;">Título del juego:</label>
+                <input type="text" id="themeNameInput" placeholder="Escribe el título para tu juego" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px;">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-danger" id="cancelThemesBtn">Cancelar</button>
+                <button class="btn btn-success" id="loadSelectedThemeBtn">Cargar Tema</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de gestión de temas -->
+    <div class="themes-modal-overlay" id="themeManagementModal">
+        <div class="themes-modal" style="max-width: 600px;">
+            <h3>Gestión de Temas</h3>
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-success" id="createNewThemeBtn" style="width: 100%;">Crear Nuevo Tema</button>
+            </div>
+            <div class="themes-list" id="themeManagementList" style="max-height: 50vh;">
+                <!-- Los temas se añadirán dinámicamente -->
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" id="closeThemeManagementBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de progreso de estudiantes -->
+    <div class="themes-modal-overlay" id="progressModal">
+        <div class="themes-modal" style="max-width: 800px;">
+            <h3>Progreso de Estudiantes</h3>
+            <div class="themes-list" id="progressList" style="max-height: 60vh;">
+                <!-- El progreso se añadirá dinámicamente -->
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" id="exportProgressBtn">Exportar CSV</button>
+                <button class="btn btn-danger" id="clearProgressBtn">Limpiar Todo</button>
+                <button class="btn btn-success" id="closeProgressBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // MAPEO BRAILLE COMPLETO (incluye vocales acentuadas, ü y ñ)
+        const brailleMap = {
+            "1": "a",
+            "12": "b",
+            "14": "c",
+            "145": "d",
+            "15": "e",
+            "124": "f",
+            "1245": "g",
+            "125": "h",
+            "24": "i",
+            "245": "j",
+            "13": "k",
+            "123": "l",
+            "134": "m",
+            "1345": "n",
+            "12456": "ñ",
+            "135": "o",
+            "1234": "p",
+            "12345": "q",
+            "1235": "r",
+            "234": "s",
+            "2345": "t",
+            "136": "u",
+            "1236": "v",
+            "2456": "w",
+            "1346": "x",
+            "13456": "y",
+            "1356": "z",
+            "12356": "á",
+            "2346": "é",
+            "34": "í",
+            "346": "ó",
+            "23456": "ú",
+            "1256": "ü",
+            "2": "1",
+            "23": "2",
+            "25": "3",
+            "256": "4",
+            "26": "5",
+            "235": "6",
+            "2356": "7",
+            "236": "8",
+            "35": "9",
+            "356": "0",
+            "36": ".",
+            "6": " "
+        };
+
+        // Variables globales
+        let isEditMode = true;
+        let activeDots = [];
+        let currentWord = [];
+        let isTeacherPanelVisible = false;
+        let draggedCard = null;
+        let selectedThemeId = null;
+        let themes = [];
+        let currentThemeId = null;
+        const teacherPassword = "maestra123"; // Contraseña para acceder al modo edición
+
+        // Elementos DOM
+        const gameContainer = document.getElementById('gameContainer');
+        const imageSection = document.getElementById('imageSection');
+        const backgroundImage = document.getElementById('backgroundImage');
+        const cardsContainer = document.getElementById('cardsContainer');
+        const currentWordContainer = document.getElementById('currentWord');
+        const currentLetterDisplay = document.getElementById('currentLetterDisplay');
+        const brailleGrid = document.getElementById('brailleGrid');
+        const message = document.getElementById('message');
+        const teacherPanelContent = document.getElementById('teacherPanelContent');
+        const gameInstructions = document.getElementById('gameInstructions');
+        const studentInstructions = document.getElementById('studentInstructions');
+        const passwordModal = document.getElementById('passwordModal');
+        const passwordInput = document.getElementById('passwordInput');
+        const themesModal = document.getElementById('themesModal');
+        const themesSelectList = document.getElementById('themesSelectList');
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            // Configurar eventos para botones
+            document.getElementById('addZoneBtn').addEventListener('click', addZone);
+            document.getElementById('uploadImageBtn').addEventListener('click', () => document.getElementById('imageUpload').click());
+            document.getElementById('editModeBtn').addEventListener('click', showPasswordModal);
+            document.getElementById('playModeBtn').addEventListener('click', enablePlayMode);
+            document.getElementById('addLetterBtn').addEventListener('click', addLetterToWord);
+            document.getElementById('clearGridBtn').addEventListener('click', clearBrailleGrid);
+            document.getElementById('clearWordBtn').addEventListener('click', clearWord);
+            document.getElementById('createWordBtn').addEventListener('click', createCard);
+            document.getElementById('saveProgressBtn').addEventListener('click', saveStudentProgress);
+            document.getElementById('saveThemeBtn').addEventListener('click', saveCurrentTheme);
+            document.getElementById('loadThemeBtn').addEventListener('click', showThemesModal);
+            document.getElementById('toggleTeacherPanelBtn').addEventListener('click', toggleTeacherPanel);
+            document.getElementById('addThemeBtn').addEventListener('click', showThemeManagementModal);
+            document.getElementById('viewProgressBtn').addEventListener('click', showProgressModal);
+            document.getElementById('createNewThemeBtn').addEventListener('click', createNewTheme);
+            document.getElementById('closeThemeManagementBtn').addEventListener('click', hideThemeManagementModal);
+            document.getElementById('cancelPasswordBtn').addEventListener('click', hidePasswordModal);
+            document.getElementById('submitPasswordBtn').addEventListener('click', checkPassword);
+            document.getElementById('cancelThemesBtn').addEventListener('click', hideThemesModal);
+            document.getElementById('loadSelectedThemeBtn').addEventListener('click', loadSelectedTheme);
+            document.getElementById('closeProgressBtn').addEventListener('click', hideProgressModal);
+            document.getElementById('exportProgressBtn').addEventListener('click', exportProgressCSV);
+            document.getElementById('clearProgressBtn').addEventListener('click', clearAllProgress);
+            
+            // Configurar evento para carga de imagen
+            document.getElementById('imageUpload').addEventListener('change', handleImageUpload);
+            
+            // Configurar eventos para puntos Braille
+            const dots = brailleGrid.querySelectorAll('.braille-grid-dot');
+            dots.forEach(dot => {
+                dot.addEventListener('click', toggleDot);
+            });
+            
+            // Configurar evento para palabras guía
+            document.getElementById('guideWordsInput').addEventListener('input', updateGuideWords);
+            
+            // Establecer fecha y hora actuales en formato 12 horas
+            const now = new Date();
+            document.getElementById('studentDate').valueAsDate = now;
+            
+            let hours = now.getHours();
+            const minutes = now.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // 0 should be 12
+            
+            const formattedTime = hours.toString().padStart(2, '0') + ':' + 
+                                 minutes.toString().padStart(2, '0') + ' ' + ampm;
+            
+            // Cambiar el input de time a text y establecer el valor automáticamente
+            const timeInput = document.getElementById('studentTime');
+            timeInput.type = 'text';
+            timeInput.value = formattedTime;
+            timeInput.readOnly = true;
+            
+            // Cargar temas guardados si existen, o crear tema por defecto
+            loadThemes();
+            
+            // Inicializar en modo juego por defecto
+            enablePlayMode();
+        });
+
+        // Mostrar mensaje
+        function showMessage(text, type = '') {
+            message.textContent = text;
+            message.className = 'message show';
+            if (type) message.classList.add(type);
+            
+            setTimeout(() => {
+                message.classList.remove('show');
+            }, 3000);
+        }
+
+        // Actualizar la letra creada
+        function updateLetterDisplay(letter) {
+            // Esta función ya no es necesaria ya que usamos currentLetterDisplay directamente
+        }
+
+        // Actualizar palabras guía
+        function updateGuideWords() {
+            const guideWordsInput = document.getElementById('guideWordsInput');
+            const guideWordsDisplay = document.getElementById('guideWordsDisplay');
+            
+            const words = guideWordsInput.value
+                .split(',')
+                .map(word => word.trim())
+                .filter(word => word.length > 0);
+            
+            guideWordsDisplay.innerHTML = '';
+            
+            words.forEach(word => {
+                const tag = document.createElement('span');
+                tag.className = 'guide-word-tag';
+                tag.textContent = word;
+                guideWordsDisplay.appendChild(tag);
+            });
+            
+            // Guardar en el tema actual
+            const theme = themes.find(t => t.id === currentThemeId);
+            if (theme) {
+                theme.guideWords = words;
+            }
+        }
+
+        // SISTEMA BRAILLE
+        function toggleDot(e) {
+            const position = parseInt(e.target.dataset.position);
+            
+            if (e.target.classList.contains('active')) {
+                // Desactivar punto
+                e.target.classList.remove('active');
+                activeDots = activeDots.filter(dot => dot !== position);
+            } else {
+                // Activar punto
+                e.target.classList.add('active');
+                activeDots.push(position);
+            }
+            
+            updateCurrentLetter();
+        }
+
+        function updateCurrentLetter() {
+            if (activeDots.length === 0) {
+                currentLetterDisplay.textContent = '';
+                return;
+            }
+            
+            // Ordenar los puntos solo para buscar en el mapa
+            const sortedDots = [...activeDots].sort((a, b) => a - b);
+            const key = sortedDots.join('');
+            const letter = brailleMap[key];
+            
+            if (letter) {
+                currentLetterDisplay.textContent = `Letra: ${letter}`;
+            } else {
+                currentLetterDisplay.textContent = 'No reconocida';
+            }
+        }
+
+        function clearBrailleGrid() {
+            brailleGrid.querySelectorAll('.braille-grid-dot').forEach(dot => {
+                dot.classList.remove('active');
+            });
+            activeDots = [];
+            currentLetterDisplay.textContent = '';
+        }
+
+        function addLetterToWord() {
+            if (activeDots.length === 0) {
+                showMessage('Selecciona al menos un punto', 'error');
+                return;
+            }
+            
+            // CRÍTICO: Guardar los puntos exactamente como están seleccionados (sin ordenar)
+            const exactDots = [...activeDots];
+            console.log('🔵 AÑADIR LETRA - Puntos seleccionados en orden exacto:', exactDots);
+            console.log('🔵 AÑADIR LETRA - Array activeDots original:', activeDots);
+            
+            // Ordenar los puntos SOLO para obtener la letra del mapa
+            const sortedDots = [...activeDots].sort((a, b) => a - b);
+            const key = sortedDots.join('');
+            const letter = brailleMap[key] || '?';
+            console.log('🔵 AÑADIR LETRA - Clave ordenada para buscar:', key, '-> Letra:', letter);
+            
+            // Crear elemento para la letra
+            const letterElement = document.createElement('div');
+            letterElement.className = 'current-letter';
+            
+            // Crear representación Braille usando el orden EXACTO
+            const brailleElement = document.createElement('div');
+            brailleElement.className = 'current-letter-braille';
+            
+            // CRÍTICO: Los puntos se crean en orden de grid (1,4,2,5,3,6) no secuencial
+            const gridOrder = [1, 4, 2, 5, 3, 6];
+            gridOrder.forEach(position => {
+                const dot = document.createElement('div');
+                dot.className = 'current-letter-dot';
+                if (exactDots.includes(position)) {
+                    dot.classList.add('filled');
+                    console.log('🔵 AÑADIR LETRA - Punto', position, 'marcado como activo');
+                }
+                brailleElement.appendChild(dot);
+            });
+            
+            // Mostrar la letra
+            const letterText = document.createElement('div');
+            letterText.className = 'letter-display';
+            letterText.textContent = letter;
+            
+            // Botón para eliminar
+            const deleteBtn = document.createElement('div');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                letterElement.remove();
+                currentWord = currentWord.filter(item => item.element !== letterElement);
+            });
+            
+            // Ensamblar elementos
+            letterElement.appendChild(brailleElement);
+            letterElement.appendChild(letterText);
+            letterElement.appendChild(deleteBtn);
+            
+            // Guardar datos de la letra con el orden EXACTO
+            const letterData = {
+                element: letterElement,
+                letter: letter,
+                dots: exactDots // CRÍTICO: Guardamos los puntos exactamente como fueron seleccionados
+            };
+            console.log('🔵 AÑADIR LETRA - Guardando letra con datos:', letterData);
+            currentWord.push(letterData);
+            
+            // Añadir al contenedor
+            currentWordContainer.appendChild(letterElement);
+            
+            // Limpiar grid
+            clearBrailleGrid();
+            
+            showMessage(`Letra añadida: ${letter}`);
+        }
+
+        function clearWord() {
+            currentWordContainer.innerHTML = '';
+            currentWord = [];
+            showMessage('Palabra borrada');
+        }
+
+        function createCard() {
+            if (currentWord.length === 0) {
+                showMessage('Primero crea una palabra', 'error');
+                return;
+            }
+            
+            // Obtener la palabra completa
+            const word = currentWord.map(item => item.letter).join('');
+            
+            // Usar la palabra en braille como etiqueta
+            const spanishWord = word;
+            
+            console.log('🟢 CREAR TARJETA - Iniciando creación para palabra:', word);
+            console.log('🟢 CREAR TARJETA - Datos de currentWord:', currentWord);
+            
+            // Crear tarjeta
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.word = word;
+            card.dataset.spanishWord = spanishWord;
+            card.setAttribute('draggable', 'true');
+            
+            // Crear contenido de la tarjeta
+            const wordElement = document.createElement('div');
+            wordElement.className = 'braille-word';
+            
+            // Crear fila para las letras
+            const row = document.createElement('div');
+            row.className = 'braille-row';
+            
+            // Añadir cada letra usando los puntos exactos SIN REORDENAR
+            currentWord.forEach((item, index) => {
+                console.log(`🟢 CREAR TARJETA - Letra ${index + 1}: "${item.letter}" con puntos:`, item.dots);
+                const letterElement = document.createElement('div');
+                letterElement.className = 'braille-letter';
+                
+                // CRÍTICO: Los puntos se crean en orden de grid (1,4,2,5,3,6) no secuencial
+                const gridOrder = [1, 4, 2, 5, 3, 6];
+                gridOrder.forEach(position => {
+                    const dot = document.createElement('div');
+                    dot.className = 'braille-dot';
+                    // Verificar si este punto está en el array exacto de puntos
+                    if (item.dots.includes(position)) {
+                        dot.classList.add('filled');
+                        console.log(`🟢 CREAR TARJETA - Punto ${position} activado para letra "${item.letter}"`);
+                    }
+                    letterElement.appendChild(dot);
+                });
+                
+                row.appendChild(letterElement);
+            });
+            
+            // Añadir texto de la palabra
+            const wordText = document.createElement('div');
+            wordText.style.fontSize = '16px';
+            wordText.style.fontWeight = 'bold';
+            wordText.style.marginTop = '10px';
+            wordText.style.textAlign = 'center';
+            wordText.textContent = spanishWord;
+            
+            // Botón para eliminar
+            const deleteBtn = document.createElement('div');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                card.remove();
+            });
+            
+            // Ensamblar tarjeta
+            wordElement.appendChild(row);
+            wordElement.appendChild(wordText);
+            card.appendChild(wordElement);
+            card.appendChild(deleteBtn);
+            
+            // Configurar eventos de arrastre
+            card.addEventListener('dragstart', function(e) {
+                draggedCard = this;
+                setTimeout(() => {
+                    this.classList.add('dragging');
+                }, 0);
+                
+                // Establecer datos para el arrastre
+                e.dataTransfer.setData('text/plain', this.dataset.word);
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            
+            card.addEventListener('dragend', function() {
+                this.classList.remove('dragging');
+            });
+            
+            // Añadir a contenedor
+            cardsContainer.appendChild(card);
+            
+            // Guardar la tarjeta en el tema actual con orden exacto preservado
+            const theme = themes.find(t => t.id === currentThemeId);
+            if (theme) {
+                const cardData = {
+                    word: word,
+                    spanishWord: spanishWord,
+                    letters: currentWord.map(item => ({
+                        letter: item.letter,
+                        dots: [...item.dots] // CRÍTICO: Crear copia del array preservando orden exacto
+                    }))
+                };
+                console.log('🟢 CREAR TARJETA - Guardando en tema:', cardData);
+                theme.cards.push(cardData);
+            }
+            
+            // Limpiar palabra actual
+            clearWord();
+            
+            showMessage(`Tarjeta creada: ${spanishWord}`, 'success');
+        }
+
+        // SISTEMA DE ZONAS
+        function addZone() {
+            const zone = document.createElement('div');
+            zone.className = 'drop-zone';
+            zone.dataset.word = '';
+            zone.style.left = '100px';
+            zone.style.top = '100px';
+            zone.style.width = '200px';
+            zone.style.height = '60px';
+            
+            // Botón para eliminar
+            const deleteBtn = document.createElement('div');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.style.position = 'absolute';
+            deleteBtn.style.top = '-10px';
+            deleteBtn.style.right = '-10px';
+            deleteBtn.style.width = '22px';
+            deleteBtn.style.height = '22px';
+            deleteBtn.style.backgroundColor = '#FF5A5F';
+            deleteBtn.style.color = 'white';
+            deleteBtn.style.borderRadius = '50%';
+            deleteBtn.style.display = 'flex';
+            deleteBtn.style.justifyContent = 'center';
+            deleteBtn.style.alignItems = 'center';
+            deleteBtn.style.fontSize = '14px';
+            deleteBtn.style.cursor = 'pointer';
+            deleteBtn.style.zIndex = '30';
+            deleteBtn.style.opacity = '1';
+            deleteBtn.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.2)';
+            
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                zone.remove();
+                
+                // Eliminar la zona del tema actual
+                const theme = themes.find(t => t.id === currentThemeId);
+                if (theme) {
+                    const zoneIndex = theme.zones.findIndex(z => z.id === zone.dataset.id);
+                    if (zoneIndex !== -1) {
+                        theme.zones.splice(zoneIndex, 1);
+                    }
+                }
+            });
+            
+            // Generar ID único para la zona
+            const zoneId = 'zone_' + Date.now();
+            zone.dataset.id = zoneId;
+            
+            // Añadir manejadores de redimensionamiento
+            addResizeHandles(zone);
+            
+            // Evento para mover la zona en modo edición
+            let isDragging = false;
+            let offsetX, offsetY;
+            
+            zone.addEventListener('mousedown', function(e) {
+                if (!isEditMode) return;
+                if (e.target.classList.contains('resize-handle') || e.target.classList.contains('delete-btn')) return;
+                
+                e.preventDefault();
+                isDragging = true;
+                
+                // Calcular offset
+                const rect = this.getBoundingClientRect();
+                const containerRect = imageSection.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                
+                // Añadir eventos temporales
+                document.addEventListener('mousemove', moveZone);
+                document.addEventListener('mouseup', stopDragging);
+            });
+            
+            function moveZone(e) {
+                if (!isDragging) return;
+                
+                const containerRect = imageSection.getBoundingClientRect();
+                const x = e.clientX - containerRect.left - offsetX;
+                const y = e.clientY - containerRect.top - offsetY;
+                
+                zone.style.left = x + 'px';
+                zone.style.top = y + 'px';
+                
+                // Actualizar la posición en el tema actual
+                const theme = themes.find(t => t.id === currentThemeId);
+                if (theme) {
+                    const zoneObj = theme.zones.find(z => z.id === zone.dataset.id);
+                    if (zoneObj) {
+                        zoneObj.left = x;
+                        zoneObj.top = y;
+                    }
+                }
+            }
+            
+            function stopDragging() {
+                isDragging = false;
+                document.removeEventListener('mousemove', moveZone);
+                document.removeEventListener('mouseup', stopDragging);
+            }
+            
+            // Configurar eventos para soltar tarjetas
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('highlight');
+            });
+            
+            zone.addEventListener('dragleave', function() {
+                this.classList.remove('highlight');
+            });
+            
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('highlight');
+                
+                if (draggedCard) {
+                    const cardWord = draggedCard.dataset.word;
+                    const cardSpanishWord = draggedCard.dataset.spanishWord;
+                    const zoneWord = this.dataset.word;
+                    
+                    if (zoneWord === '' || cardWord === zoneWord || cardSpanishWord === zoneWord) {
+                        // Correcto - Crear una copia de la tarjeta en la posición de la zona
+                        const placedCard = document.createElement('div');
+                        placedCard.className = 'placed-card';
+                        placedCard.style.left = (parseInt(this.style.left) || 0) + 'px';
+                        placedCard.style.top = (parseInt(this.style.top) || 0) + 'px';
+                        placedCard.style.width = (parseInt(this.style.width) || 200) + 'px';
+                        placedCard.style.height = (parseInt(this.style.height) || 60) + 'px';
+                        
+                        // Crear contenido SOLO con braille (sin texto en español)
+                        const brailleWordElement = document.createElement('div');
+                        brailleWordElement.className = 'braille-word';
+                        
+                        const brailleRow = document.createElement('div');
+                        brailleRow.className = 'braille-row';
+                        
+                        // Copiar solo los cajetines braille, sin el texto
+                        const originalBrailleRow = draggedCard.querySelector('.braille-row');
+                        if (originalBrailleRow) {
+                            const brailleLetters = originalBrailleRow.querySelectorAll('.braille-letter');
+                            brailleLetters.forEach(letter => {
+                                const clonedLetter = letter.cloneNode(true);
+                                brailleRow.appendChild(clonedLetter);
+                            });
+                        }
+                        
+                        brailleWordElement.appendChild(brailleRow);
+                        placedCard.appendChild(brailleWordElement);
+                        
+                        // Ocultar la zona completamente
+                        this.classList.add('correct');
+                        
+                        // Añadir la tarjeta colocada
+                        imageSection.appendChild(placedCard);
+                        
+                        // Eliminar la tarjeta original
+                        draggedCard.remove();
+                        
+                        showMessage('¡Correcto!', 'success');
+                    } else {
+                        // Incorrecto
+                        showMessage('Incorrecto', 'error');
+                    }
+                }
+            });
+            
+            zone.appendChild(deleteBtn);
+            imageSection.appendChild(zone);
+            
+            // Guardar la zona en el tema actual
+            const theme = themes.find(t => t.id === currentThemeId);
+            if (theme) {
+                theme.zones.push({
+                    id: zoneId,
+                    left: 100,
+                    top: 100,
+                    width: 200,
+                    height: 60,
+                    word: ''
+                });
+            }
+            
+            showMessage('Zona añadida');
+        }
+
+        function addResizeHandles(zone) {
+            const positions = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+            
+            positions.forEach(pos => {
+                const handle = document.createElement('div');
+                handle.className = `resize-handle ${pos}`;
+                handle.dataset.position = pos;
+                
+                handle.addEventListener('mousedown', function(e) {
+                    if (!isEditMode) return;
+                    e.stopPropagation();
+                    
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const startWidth = parseInt(window.getComputedStyle(zone).width);
+                    const startHeight = parseInt(window.getComputedStyle(zone).height);
+                    const startLeft = parseInt(window.getComputedStyle(zone).left);
+                    const startTop = parseInt(window.getComputedStyle(zone).top);
+                    
+                    const position = this.dataset.position;
+                    
+                    function handleResize(e) {
+                        let newWidth = startWidth;
+                        let newHeight = startHeight;
+                        let newLeft = startLeft;
+                        let newTop = startTop;
+                        
+                        // Calcular nuevas dimensiones según la posición
+                        if (position.includes('e')) {
+                            newWidth = startWidth + (e.clientX - startX);
+                        }
+                        if (position.includes('w')) {
+                            newWidth = startWidth - (e.clientX - startX);
+                            newLeft = startLeft + (e.clientX - startX);
+                        }
+                        if (position.includes('s')) {
+                            newHeight = startHeight + (e.clientY - startY);
+                        }
+                        if (position.includes('n')) {
+                            newHeight = startHeight - (e.clientY - startY);
+                            newTop = startTop + (e.clientY - startY);
+                        }
+                        
+                        // Aplicar restricciones mínimas
+                        if (newWidth < 100) {
+                            if (position.includes('w')) {
+                                newLeft = startLeft + startWidth - 100;
+                            }
+                            newWidth = 100;
+                        }
+                        
+                        if (newHeight < 20) {
+                            if (position.includes('n')) {
+                                newTop = startTop + startHeight - 20;
+                            }
+                            newHeight = 20;
+                        }
+                        
+                        // Aplicar nuevas dimensiones
+                        zone.style.width = newWidth + 'px';
+                        zone.style.height = newHeight + 'px';
+                        zone.style.left = newLeft + 'px';
+                        zone.style.top = newTop + 'px';
+                        
+                        // Actualizar la zona en el tema actual
+                        const theme = themes.find(t => t.id === currentThemeId);
+                        if (theme) {
+                            const zoneObj = theme.zones.find(z => z.id === zone.dataset.id);
+                            if (zoneObj) {
+                                zoneObj.width = newWidth;
+                                zoneObj.height = newHeight;
+                                zoneObj.left = newLeft;
+                                zoneObj.top = newTop;
+                            }
+                        }
+                    }
+                    
+                    function stopResize() {
+                        document.removeEventListener('mousemove', handleResize);
+                        document.removeEventListener('mouseup', stopResize);
+                    }
+                    
+                    document.addEventListener('mousemove', handleResize);
+                    document.addEventListener('mouseup', stopResize);
+                });
+                
+                zone.appendChild(handle);
+            });
+        }
+
+        function enableEditMode() {
+            isEditMode = true;
+            gameContainer.classList.add('edit-mode');
+            gameContainer.classList.remove('play-mode');
+            
+            document.getElementById('editModeBtn').classList.add('btn-primary');
+            document.getElementById('editModeBtn').classList.remove('btn-secondary');
+            document.getElementById('playModeBtn').classList.add('btn-secondary');
+            document.getElementById('playModeBtn').classList.remove('btn-success');
+            
+            // Mostrar controles de edición
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.style.cursor = 'move';
+                
+                // Mostrar botones y manejadores de redimensionamiento
+                zone.querySelectorAll('.delete-btn, .resize-handle').forEach(el => {
+                    el.style.display = 'block';
+                });
+                
+                // Quitar clases de estado
+                zone.classList.remove('highlight');
+                zone.classList.remove('correct');
+            });
+            
+            // Eliminar tarjetas colocadas
+            document.querySelectorAll('.placed-card').forEach(card => {
+                card.remove();
+            });
+            
+            showMessage('Modo edición activado');
+        }
+
+        function enablePlayMode() {
+            isEditMode = false;
+            gameContainer.classList.remove('edit-mode');
+            gameContainer.classList.add('play-mode');
+            
+            document.getElementById('playModeBtn').classList.add('btn-success');
+            document.getElementById('playModeBtn').classList.remove('btn-secondary');
+            document.getElementById('editModeBtn').classList.add('btn-secondary');
+            document.getElementById('editModeBtn').classList.remove('btn-primary');
+            
+            // Ocultar controles de edición
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.style.cursor = 'default';
+                
+                // Ocultar botones y manejadores de redimensionamiento
+                zone.querySelectorAll('.delete-btn, .resize-handle').forEach(el => {
+                    el.style.display = 'none';
+                });
+                
+                // Quitar clases de estado
+                zone.classList.remove('highlight');
+                zone.classList.remove('correct');
+            });
+            
+            // Eliminar tarjetas colocadas
+            document.querySelectorAll('.placed-card').forEach(card => {
+                card.remove();
+            });
+            
+            showMessage('¡A jugar! Arrastra las tarjetas a las zonas correctas');
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                backgroundImage.src = event.target.result;
+                
+                // Guardar la imagen en el tema actual
+                const theme = themes.find(t => t.id === currentThemeId);
+                if (theme) {
+                    theme.image = event.target.result;
+                }
+                
+                showMessage('Imagen cargada', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function toggleTeacherPanel() {
+            isTeacherPanelVisible = !isTeacherPanelVisible;
+            
+            if (isTeacherPanelVisible) {
+                teacherPanelContent.classList.add('show');
+                document.getElementById('toggleTeacherPanelBtn').textContent = 'Ocultar';
+            } else {
+                teacherPanelContent.classList.remove('show');
+                document.getElementById('toggleTeacherPanelBtn').textContent = 'Mostrar';
+            }
+        }
+
+        // GESTIÓN DE TEMAS
+        function saveCurrentTheme() {
+            const title = document.getElementById('gameTitle').value || 'Juego de Braille';
+            
+            // Actualizar el tema actual
+            const theme = themes.find(t => t.id === currentThemeId);
+            if (theme) {
+                theme.name = title;
+                
+                // Guardar temas en localStorage
+                localStorage.setItem('brailleGameThemes', JSON.stringify(themes));
+                
+                showMessage(`Tema "${title}" guardado`, 'success');
+            }
+        }
+
+        function loadThemes() {
+            const savedThemes = localStorage.getItem('brailleGameThemes');
+            if (savedThemes) {
+                themes = JSON.parse(savedThemes);
+            } else {
+                // Crear tema por defecto si no hay temas guardados
+                themes = [
+                    { id: 1, name: "Mi Primer Tema", image: "", zones: [], cards: [], guideWords: [] }
+                ];
+                localStorage.setItem('brailleGameThemes', JSON.stringify(themes));
+            }
+            
+            // Establecer el primer tema como actual si no hay uno seleccionado
+            if (!currentThemeId && themes.length > 0) {
+                currentThemeId = themes[0].id;
+                loadTheme(currentThemeId);
+            }
+            
+            updateThemesList();
+        }
+
+        function updateThemesList() {
+            const themesList = document.getElementById('themesList');
+            themesList.innerHTML = '';
+            
+            themes.forEach(theme => {
+                const themeItem = document.createElement('div');
+                themeItem.className = 'theme-item';
+                
+                const themeName = document.createElement('div');
+                themeName.textContent = theme.name;
+                
+                const themeActions = document.createElement('div');
+                themeActions.className = 'theme-actions';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn btn-secondary';
+                editBtn.textContent = 'Cargar';
+                editBtn.addEventListener('click', () => loadTheme(theme.id));
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn btn-danger';
+                deleteBtn.textContent = 'Eliminar';
+                deleteBtn.addEventListener('click', () => deleteTheme(theme.id));
+                
+                themeActions.appendChild(editBtn);
+                themeActions.appendChild(deleteBtn);
+                
+                themeItem.appendChild(themeName);
+                themeItem.appendChild(themeActions);
+                
+                themesList.appendChild(themeItem);
+            });
+        }
+
+        // GESTIÓN DE TEMAS - NUEVAS FUNCIONES
+        function showThemeManagementModal() {
+            updateThemeManagementList();
+            document.getElementById('themeManagementModal').classList.add('show');
+        }
+
+        function hideThemeManagementModal() {
+            document.getElementById('themeManagementModal').classList.remove('show');
+        }
+
+        function updateThemeManagementList() {
+            const themeManagementList = document.getElementById('themeManagementList');
+            themeManagementList.innerHTML = '';
+            
+            if (themes.length === 0) {
+                themeManagementList.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">No hay temas creados</div>';
+                return;
+            }
+            
+            themes.forEach(theme => {
+                const themeItem = document.createElement('div');
+                themeItem.className = 'theme-item';
+                themeItem.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 15px; background: white; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border: 1px solid #e9ecef;';
+                
+                const themeInfo = document.createElement('div');
+                themeInfo.style.cssText = 'flex: 1;';
+                
+                const themeName = document.createElement('div');
+                themeName.style.cssText = 'font-weight: bold; color: #2D4DD1; margin-bottom: 5px; cursor: pointer; padding: 5px; border-radius: 4px; transition: background-color 0.3s;';
+                themeName.textContent = theme.name;
+                
+                // Hacer el nombre editable al hacer clic
+                themeName.addEventListener('click', () => editThemeName(theme, themeName));
+                themeName.addEventListener('mouseenter', () => {
+                    themeName.style.backgroundColor = '#f0f4ff';
+                });
+                themeName.addEventListener('mouseleave', () => {
+                    themeName.style.backgroundColor = 'transparent';
+                });
+                
+                const themeStats = document.createElement('div');
+                themeStats.style.cssText = 'font-size: 12px; color: #666;';
+                themeStats.textContent = `${theme.zones.length} zonas, ${theme.cards.length} tarjetas`;
+                
+                const themeActions = document.createElement('div');
+                themeActions.style.cssText = 'display: flex; gap: 8px;';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn btn-sm btn-secondary';
+                editBtn.textContent = 'Cargar';
+                editBtn.addEventListener('click', () => {
+                    hideThemeManagementModal();
+                    loadTheme(theme.id);
+                    showMessage(`Tema cargado: ${theme.name}`, 'success');
+                });
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn btn-sm btn-danger';
+                deleteBtn.textContent = 'Eliminar';
+                deleteBtn.addEventListener('click', () => deleteThemeFromManagement(theme.id));
+                
+                // Marcar tema actual
+                if (theme.id === currentThemeId) {
+                    themeItem.style.borderColor = '#D91A72';
+                    themeItem.style.borderWidth = '2px';
+                    
+                    const currentLabel = document.createElement('span');
+                    currentLabel.style.cssText = 'background: #D91A72; color: white; padding: 2px 8px; border-radius: 12px; font-size: 10px; margin-left: 10px;';
+                    currentLabel.textContent = 'ACTUAL';
+                    themeName.appendChild(currentLabel);
+                }
+                
+                themeInfo.appendChild(themeName);
+                themeInfo.appendChild(themeStats);
+                themeActions.appendChild(editBtn);
+                themeActions.appendChild(deleteBtn);
+                
+                themeItem.appendChild(themeInfo);
+                themeItem.appendChild(themeActions);
+                
+                themeManagementList.appendChild(themeItem);
+            });
+        }
+
+        function editThemeName(theme, nameElement) {
+            const currentName = theme.name;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.style.cssText = 'width: 100%; padding: 5px; border: 2px solid #2D4DD1; border-radius: 4px; font-weight: bold; color: #2D4DD1; background: white;';
+            
+            // Reemplazar el texto con el input
+            nameElement.innerHTML = '';
+            nameElement.appendChild(input);
+            input.focus();
+            input.select();
+            
+            function saveEdit() {
+                const newName = input.value.trim();
+                if (newName && newName !== currentName) {
+                    theme.name = newName;
+                    localStorage.setItem('brailleGameThemes', JSON.stringify(themes));
+                    
+                    // Si es el tema actual, actualizar el título del juego
+                    if (theme.id === currentThemeId) {
+                        document.getElementById('gameTitle').value = newName;
+                    }
+                    
+                    showMessage(`Tema renombrado a "${newName}"`, 'success');
+                }
+                
+                // Restaurar el nombre
+                nameElement.innerHTML = '';
+                nameElement.textContent = theme.name;
+                
+                // Restaurar eventos
+                nameElement.addEventListener('click', () => editThemeName(theme, nameElement));
+                nameElement.addEventListener('mouseenter', () => {
+                    nameElement.style.backgroundColor = '#f0f4ff';
+                });
+                nameElement.addEventListener('mouseleave', () => {
+                    nameElement.style.backgroundColor = 'transparent';
+                });
+                
+                // Re-añadir etiqueta "ACTUAL" si corresponde
+                if (theme.id === currentThemeId) {
+                    const currentLabel = document.createElement('span');
+                    currentLabel.style.cssText = 'background: #D91A72; color: white; padding: 2px 8px; border-radius: 12px; font-size: 10px; margin-left: 10px;';
+                    currentLabel.textContent = 'ACTUAL';
+                    nameElement.appendChild(currentLabel);
+                }
+            }
+            
+            function cancelEdit() {
+                nameElement.innerHTML = '';
+                nameElement.textContent = currentName;
+                
+                // Restaurar eventos
+                nameElement.addEventListener('click', () => editThemeName(theme, nameElement));
+                nameElement.addEventListener('mouseenter', () => {
+                    nameElement.style.backgroundColor = '#f0f4ff';
+                });
+                nameElement.addEventListener('mouseleave', () => {
+                    nameElement.style.backgroundColor = 'transparent';
+                });
+                
+                // Re-añadir etiqueta "ACTUAL" si corresponde
+                if (theme.id === currentThemeId) {
+                    const currentLabel = document.createElement('span');
+                    currentLabel.style.cssText = 'background: #D91A72; color: white; padding: 2px 8px; border-radius: 12px; font-size: 10px; margin-left: 10px;';
+                    currentLabel.textContent = 'ACTUAL';
+                    nameElement.appendChild(currentLabel);
+                }
+            }
+            
+            // Eventos para guardar o cancelar
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    saveEdit();
+                } else if (e.key === 'Escape') {
+                    cancelEdit();
+                }
+            });
+            
+            input.addEventListener('blur', saveEdit);
+        }
+
+        function createNewTheme() {
+            // Crear un input personalizado en lugar de usar prompt
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 2000;';
+            
+            const dialog = document.createElement('div');
+            dialog.style.cssText = 'background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.3); width: 90%; max-width: 400px;';
+            
+            const title = document.createElement('h3');
+            title.style.cssText = 'margin: 0 0 20px 0; color: #2D4DD1; text-align: center;';
+            title.textContent = 'Crear Nuevo Tema';
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = 'Nombre del nuevo tema';
+            input.style.cssText = 'width: 100%; padding: 12px; border: 2px solid #2D4DD1; border-radius: 8px; font-size: 16px; margin-bottom: 20px; box-sizing: border-box;';
+            
+            const buttons = document.createElement('div');
+            buttons.style.cssText = 'display: flex; gap: 10px; justify-content: flex-end;';
+            
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn btn-secondary';
+            cancelBtn.textContent = 'Cancelar';
+            cancelBtn.addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+            
+            const createBtn = document.createElement('button');
+            createBtn.className = 'btn btn-success';
+            createBtn.textContent = 'Crear';
+            createBtn.addEventListener('click', () => {
+                const name = input.value.trim();
+                if (!name) {
+                    showMessage('Por favor, ingresa un nombre para el tema', 'error');
+                    return;
+                }
+                
+                const newTheme = {
+                    id: Date.now(),
+                    name: name,
+                    image: '',
+                    zones: [],
+                    cards: [],
+                    guideWords: []
+                };
+                
+                themes.push(newTheme);
+                localStorage.setItem('brailleGameThemes', JSON.stringify(themes));
+                
+                updateThemesList();
+                updateThemeManagementList();
+                
+                // Cargar el nuevo tema automáticamente
+                document.body.removeChild(modal);
+                hideThemeManagementModal();
+                loadTheme(newTheme.id);
+                
+                showMessage(`Tema "${name}" creado y cargado`, 'success');
+            });
+            
+            // Permitir crear con Enter
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    createBtn.click();
+                }
+            });
+            
+            buttons.appendChild(cancelBtn);
+            buttons.appendChild(createBtn);
+            
+            dialog.appendChild(title);
+            dialog.appendChild(input);
+            dialog.appendChild(buttons);
+            
+            modal.appendChild(dialog);
+            document.body.appendChild(modal);
+            
+            // Enfocar el input
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function deleteThemeFromManagement(themeId) {
+            if (themes.length <= 1) {
+                showMessage('No se puede eliminar el único tema', 'error');
+                return;
+            }
+            
+            const theme = themes.find(t => t.id === themeId);
+            if (!theme) return;
+            
+            if (confirm(`¿Estás seguro de que quieres eliminar el tema "${theme.name}"?`)) {
+                const themeIndex = themes.findIndex(t => t.id === themeId);
+                if (themeIndex !== -1) {
+                    themes.splice(themeIndex, 1);
+                    localStorage.setItem('brailleGameThemes', JSON.stringify(themes));
+                    
+                    updateThemesList();
+                    updateThemeManagementList();
+                    
+                    // Si el tema eliminado era el actual, cargar otro
+                    if (currentThemeId === themeId) {
+                        if (themes.length > 0) {
+                            loadTheme(themes[0].id);
+                        }
+                    }
+                    
+                    showMessage(`Tema "${theme.name}" eliminado`, 'success');
+                }
+            }
+        }
+
+        function loadTheme(themeId) {
+            const theme = themes.find(t => t.id === themeId);
+            if (!theme) return;
+            
+            // Limpiar estado actual
+            imageSection.querySelectorAll('.drop-zone').forEach(zone => zone.remove());
+            imageSection.querySelectorAll('.placed-card').forEach(card => card.remove());
+            cardsContainer.innerHTML = '';
+            
+            // Cargar datos del tema
+            document.getElementById('gameTitle').value = theme.name;
+            
+            if (theme.image) {
+                backgroundImage.src = theme.image;
+            } else {
+                backgroundImage.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTU3MCIgaGVpZ2h0PSIxMDgwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogICAgPHJlY3Qgd2lkdGg9IjE1NzAiIGhlaWdodD0iMTA4MCIgZmlsbD0iI2UzZjJmZCIvPgogICAgPGNpcmNsZSBjeD0iNzg1IiBjeT0iNTQwIiByPSIxMDAiIGZpbGw9IiNGRjNFOEYiIG9wYWNpdHk9IjAuMSIvPgogICAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iMzAwIiByPSI4MCIgZmlsbD0iIzQzNjFFRSIgb3BhY2l0eT0iMC4xIi8+CiAgICA8Y2lyY2xlIGN4PSIxMjAwIiBjeT0iNzAwIiByPSI5MCIgZmlsbD0iI0ZGRDc2NiIgb3BhY2l0eT0iMC4xIi8+CiAgICA8Y2lyY2xlIGN4PSI2MDAiIGN5PSI4MDAiIHI9IjcwIiBmaWxsPSIjMDZENkEwIiBvcGFjaXR5PSIwLjEiLz4KICAgIDx0ZXh0IHg9Ijc4NSIgeT0iNTAwIiBmb250LWZhbWlseT0iTnVuaXRvLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM2IiBmb250LXdlaWdodD0iODAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkYzRThGIj5KdWVnbyBkZSBCcmFpbGxlPC90ZXh0PgogICAgPHRleHQgeD0iNzg1IiB5PSI1NDAiIGZvbnQtZmFtaWx5PSJOdW5pdG8sIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0MzYxRUUiPkNyZWFkbyBwb3IgUHVudGl0b3MgZGUgU2FiaWR1csOtYSDigKIgRGVzYXJyb2xsYWRvIGNvbiBDYW52YTwvdGV4dD4KICAgIDx0ZXh0IHg9Ijc4NSIgeT0iNTgwIiBmb250LWZhbWlseT0iTnVuaXRvLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNkM3NTdEIj5TdWJlIHVuYSBpbWFnZW4gZGUgZm9uZG8gcGFyYSBjb21lbnphcjwvdGV4dD4KPC9zdmc+";
+            }
+            
+            // Cargar palabras guía
+            const guideWordsInput = document.getElementById('guideWordsInput');
+            const guideWordsDisplay = document.getElementById('guideWordsDisplay');
+            
+            if (theme.guideWords && theme.guideWords.length > 0) {
+                guideWordsInput.value = theme.guideWords.join(', ');
+                
+                guideWordsDisplay.innerHTML = '';
+                theme.guideWords.forEach(word => {
+                    const tag = document.createElement('span');
+                    tag.className = 'guide-word-tag';
+                    tag.textContent = word;
+                    guideWordsDisplay.appendChild(tag);
+                });
+            } else {
+                guideWordsInput.value = '';
+                guideWordsDisplay.innerHTML = '';
+            }
+            
+            // Crear zonas
+            theme.zones.forEach(zoneData => {
+                const zone = document.createElement('div');
+                zone.className = 'drop-zone';
+                zone.dataset.id = zoneData.id;
+                zone.dataset.word = zoneData.word || '';
+                zone.style.left = zoneData.left + 'px';
+                zone.style.top = zoneData.top + 'px';
+                zone.style.width = zoneData.width + 'px';
+                zone.style.height = zoneData.height + 'px';
+                
+                // Botón para eliminar
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.style.position = 'absolute';
+                deleteBtn.style.top = '-10px';
+                deleteBtn.style.right = '-10px';
+                deleteBtn.style.width = '22px';
+                deleteBtn.style.height = '22px';
+                deleteBtn.style.backgroundColor = '#FF5A5F';
+                deleteBtn.style.color = 'white';
+                deleteBtn.style.borderRadius = '50%';
+                deleteBtn.style.display = isEditMode ? 'flex' : 'none';
+                deleteBtn.style.justifyContent = 'center';
+                deleteBtn.style.alignItems = 'center';
+                deleteBtn.style.fontSize = '14px';
+                deleteBtn.style.cursor = 'pointer';
+                deleteBtn.style.zIndex = '30';
+                deleteBtn.style.opacity = '1';
+                deleteBtn.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.2)';
+                
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    zone.remove();
+                    
+                    // Eliminar la zona del tema
+                    const zoneIndex = theme.zones.findIndex(z => z.id === zoneData.id);
+                    if (zoneIndex !== -1) {
+                        theme.zones.splice(zoneIndex, 1);
+                    }
+                });
+                
+                // Añadir manejadores de redimensionamiento
+                addResizeHandles(zone);
+                
+                // Configurar eventos para soltar tarjetas
+                zone.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('highlight');
+                });
+                
+                zone.addEventListener('dragleave', function() {
+                    this.classList.remove('highlight');
+                });
+                
+                zone.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('highlight');
+                    
+                    if (draggedCard) {
+                        const cardWord = draggedCard.dataset.word;
+                        const cardSpanishWord = draggedCard.dataset.spanishWord;
+                        const zoneWord = this.dataset.word;
+                        
+                        if (zoneWord === '' || cardWord === zoneWord || cardSpanishWord === zoneWord) {
+                            // Correcto - Crear una copia de la tarjeta en la posición de la zona
+                            const placedCard = document.createElement('div');
+                            placedCard.className = 'placed-card';
+                            placedCard.style.left = (parseInt(this.style.left) || 0) + 'px';
+                            placedCard.style.top = (parseInt(this.style.top) || 0) + 'px';
+                            placedCard.style.width = (parseInt(this.style.width) || 200) + 'px';
+                            placedCard.style.height = (parseInt(this.style.height) || 60) + 'px';
+                            
+                            // Crear contenido SOLO con braille (sin texto en español)
+                            const brailleWordElement = document.createElement('div');
+                            brailleWordElement.className = 'braille-word';
+                            
+                            const brailleRow = document.createElement('div');
+                            brailleRow.className = 'braille-row';
+                            
+                            // Copiar solo los cajetines braille, sin el texto
+                            const originalBrailleRow = draggedCard.querySelector('.braille-row');
+                            if (originalBrailleRow) {
+                                const brailleLetters = originalBrailleRow.querySelectorAll('.braille-letter');
+                                brailleLetters.forEach(letter => {
+                                    const clonedLetter = letter.cloneNode(true);
+                                    brailleRow.appendChild(clonedLetter);
+                                });
+                            }
+                            
+                            brailleWordElement.appendChild(brailleRow);
+                            placedCard.appendChild(brailleWordElement);
+                            
+                            // Ocultar la zona completamente
+                            this.classList.add('correct');
+                            
+                            // Añadir la tarjeta colocada
+                            imageSection.appendChild(placedCard);
+                            
+                            // Eliminar la tarjeta original
+                            draggedCard.remove();
+                            
+                            showMessage('¡Correcto!', 'success');
+                        } else {
+                            // Incorrecto
+                            showMessage('Incorrecto', 'error');
+                        }
+                    }
+                });
+                
+                // Evento para mover la zona en modo edición
+                let isDragging = false;
+                let offsetX, offsetY;
+                
+                zone.addEventListener('mousedown', function(e) {
+                    if (!isEditMode) return;
+                    if (e.target.classList.contains('resize-handle') || e.target.classList.contains('delete-btn')) return;
+                    
+                    e.preventDefault();
+                    isDragging = true;
+                    
+                    // Calcular offset
+                    const rect = this.getBoundingClientRect();
+                    const containerRect = imageSection.getBoundingClientRect();
+                    offsetX = e.clientX - rect.left;
+                    offsetY = e.clientY - rect.top;
+                    
+                    // Añadir eventos tempor<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96a68666b538dab9',t:'MTc1NDM5OTMyNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
